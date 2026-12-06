@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trainer Escape Room: Addition Quest</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e6f1ff;--card:#fff;--ink:#1f2a44;--red:#ee3b3b;--gold:#ffcb05;--blue:#3b5ba7;--good:#1fa66a;--bad:#e0405a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a33;--card:#222b4f;--ink:#f1f5ff}}
+:root[data-theme="dark"]{--bg:#141a33;--card:#222b4f;--ink:#f1f5ff}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Baloo 2","Comic Sans MS",system-ui,sans-serif;font-size:20px;min-height:100vh}
+main{max-width:760px;margin:0 auto;padding:14px}
+h1{font-size:clamp(28px,7vw,48px);line-height:1;margin:6px 0;color:var(--red);font-weight:800}h2{margin:6px 0;font-size:28px}
+.card{background:var(--card);border:4px solid var(--ink);border-radius:26px;padding:18px;box-shadow:0 8px 0 var(--ink);margin:14px 0}
+.ball{display:inline-block;width:84px;height:84px;border-radius:50%;border:5px solid var(--ink);background:linear-gradient(#ee3b3b 0 45%,#1f2a44 45% 55%,#fff 55%);position:relative;animation:bob 1.4s ease-in-out infinite;margin:4px}
+.ball:after{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border-radius:50%;background:#fff;border:5px solid #1f2a44}
+@keyframes bob{50%{transform:translateY(-10px) rotate(12deg)}}
+.btn{font:inherit;font-weight:800;font-size:22px;background:var(--gold);color:#1f2a44;border:4px solid var(--ink);border-radius:999px;padding:8px 24px;cursor:pointer;box-shadow:0 5px 0 var(--ink);margin:6px 4px}
+.btn.sm{font-size:16px;padding:4px 14px}.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,.map button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
+input,select{font:inherit;font-size:26px;font-weight:700;padding:8px 14px;border:4px solid var(--ink);border-radius:16px;background:var(--card);color:var(--ink);width:100%;max-width:300px;text-align:center}
+input.bad{background:var(--bad);color:#fff;animation:sh .35s}@keyframes sh{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.q{font-size:34px;font-weight:800;min-height:60px;margin:10px 0}.q.s{font-size:24px;font-weight:700}
+.keys{display:flex;gap:8px;justify-content:center;font-size:28px;flex-wrap:wrap}
+.keys span{width:46px;height:46px;border-radius:50%;border:3px dashed var(--ink);display:grid;place-items:center;opacity:.6}.keys span.on{border-style:solid;background:var(--gold);opacity:1}
+.map{display:grid;gap:10px}
+.map button{font:inherit;font-weight:700;font-size:21px;text-align:left;color:var(--ink);background:var(--card);border:4px solid var(--ink);border-radius:20px;padding:10px 14px;cursor:pointer;display:flex;gap:10px;align-items:center}
+.map button:disabled{opacity:.45;cursor:not-allowed}.map button.done{background:#b9f3d6;color:#1b3a2b}
+.msg{min-height:32px;font-weight:700;color:var(--blue)}
+@media (prefers-color-scheme:dark){.msg{color:#9db8ff}}
+.bar{height:16px;border:3px solid var(--ink);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--red);transition:width .3s}
+.cert{background:#fffdf0;color:#1f2a44;border:10px double var(--red);border-radius:12px;padding:22px;text-align:center}
+.cert h2{font-size:34px;color:var(--red)}.cert .nm{font-size:40px;font-weight:800;border-bottom:3px solid #1f2a44;display:inline-block;min-width:60%}
+.fall{position:fixed;top:-40px;font-size:34px;animation:fl 3s linear forwards;pointer-events:none}@keyframes fl{to{transform:translateY(110vh) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ball,.fall{animation:none}}
+@media print{body{background:#fff}.no-print{display:none!important}.card{box-shadow:none}}
+</style></head><body><main id="app"></main>
+<script>
+// TEACHER: paste your Google Apps Script web app URL between the quotes below.
+const SHEET_URL="https://script.google.com/macros/s/AKfycbxmrBZRt1qA2qVc7kAn5NJ7CmwPAPWchcwbkevbp5SIgTX6ZSTOiSHUeWGpPEJ67KQ8/exec";
+const SHEET_ON=/^https:\/\//.test(SHEET_URL);
+const $=s=>document.querySelector(s),R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[R(0,a.length-1)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const HT={nr:"Add the ones, then the tens, then the hundreds.",ro:"Ones make 10 or more? Rename 10 ones as 1 ten!",rt:"Tens make 10 or more? Rename 10 tens as 1 hundred!",rb:"Rename ones to a ten first, then tens to a hundred!"};
+function add(m){const w={nr:[0,0],ro:[1,0],rt:[0,1],rb:[1,1]}[m];for(let k=0;k<9999;k++){const a=R(100,899),b=R(11,899),c1=a%10+b%10>=10?1:0,c2=((a/10|0)%10+(b/10|0)%10+c1>=10)?1:0;if(c1==w[0]&&c2==w[1]&&a+b<1000)return{q:`${a} + ${b} = ?`,a:a+b,r:m!="nr",h:HT[m]}}}
+const mis=()=>{const b=R(110,400),x=R(110,500);return{q:`___ + ${b} = ${x+b}`,a:x,h:`Take away to find the missing part: ${x+b} − ${b}.`}};
+const NM=["Kai","Mia","Lena","Noah","Zara","Leo"];
+const st1=()=>{const a=R(120,450),b=R(120,450);return{q:`<span class="q s">Trainer ${pick(NM)} caught ${a} water monsters and ${b} fire monsters. How many monsters in all?</span>`,a:a+b,h:"“In all” means add!"}};
+const st2=()=>{const a=R(150,480),b=R(150,480);return{q:`<span class="q s">The Poké Ball shop sold ${a} balls on Saturday and ${b} on Sunday. How many balls did it sell?</span>`,a:a+b,h:"Add both days together."}};
+const ROOMS=[{id:"nr",n:"Fire Gym",e:"🔥",t:"Adding with NO renaming",g:()=>add("nr")},{id:"ro",n:"Water Gym",e:"💧",t:"Renaming the ones",g:()=>add("ro")},{id:"rt",n:"Grass Gym",e:"🌿",t:"Renaming the tens",g:()=>add("rt")},{id:"rb",n:"Electric Gym",e:"⚡",t:"Renaming ones AND tens",g:()=>add("rb")},{id:"my",n:"Mystery Gym",e:"🔮",t:"Missing numbers and stories",g:i=>[mis,st1,mis,st2][i]()}];
+const ALL=[()=>add("nr"),()=>add("ro"),()=>add("rt"),()=>add("rb"),mis,st1,st2],MAX=26;
+const CLASSES=["Gratitude","Respect","Resilience","Responsibility","Integrity","Faith","Community","Service"];
+let S={keys:[],qs:[],i:0,room:null,name:"",cls:"",sc:{},rid:"",st:"",ss:"",tries:0},DB=null,ME=null,TCH=false,UID=null,TM=null;
+const tot=()=>Object.values(S.sc).reduce((a,b)=>a+b,0);
+if(window.claude){claude.use("db").then(d=>{DB=d;note()}).catch(()=>{});claude.use("user").then(u=>{ME=u;if(u){u.id().then(i=>{UID=i;note()}).catch(()=>{});u.canEdit().then(v=>{TCH=!!v;note()}).catch(()=>{})}}).catch(()=>{})}
+function note(){const e=$("#dbs");if(e)e.textContent=(DB&&UID)||SHEET_ON?"✅ Your score will be saved for your teacher.":"⚠️ Score saving isn’t on for this page yet.";const t=$("#tv");if(t)t.hidden=!(TCH&&DB)}
+function rec(done){return{id:S.rid,name:S.name,class:S.cls,nr:S.sc.nr||0,ro:S.sc.ro||0,rt:S.sc.rt||0,rb:S.sc.rb||0,my:S.sc.my||0,final:S.sc.final||0,total:tot(),max:MAX,finished:done?"Yes":"No",time:new Date().toISOString()}}
+async function save(done){if(SHEET_ON){try{fetch(SHEET_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify(rec(done))}).then(()=>{S.ss="ok"}).catch(()=>{S.ss="err"})}catch(e){S.ss="err"}}
+ if(!DB||!UID)return;try{const ref=DB.collection("scores").doc(UID);let runs=[];try{const s=await ref.get();if(s.exists)runs=s.data().runs||[]}catch(e){}await ref.set({runs:runs.filter(x=>x.id!=S.rid).concat(rec(done)).slice(-60)});S.st="ok"}catch(e){S.st="err"}}
+const stMsg=()=>S.st=="ok"||S.ss=="ok"?"✅ Score saved for your teacher!":"⚠️ Your score wasn’t saved. Show this screen to your teacher.";
+function rain(e){for(let i=0;i<24;i++){const f=document.createElement("div");f.className="fall";f.textContent=pick(e);f.style.left=R(0,95)+"vw";f.style.animationDelay=Math.random()*1.5+"s";document.body.appendChild(f);setTimeout(()=>f.remove(),5000)}}
+function login(){$("#app").innerHTML=`<div class="card" style="text-align:center"><span class="ball"></span><h1>Trainer Escape Room: Addition Quest!</h1><p>Type your name and pick your class to start.</p><p><input id="n" placeholder="Your name" aria-label="Your name" maxlength="40"></p><p><select id="c" aria-label="Your class"><option value="">Choose your class</option>${CLASSES.map(c=>`<option>2 ${c}</option>`).join("")}</select></p><div class="msg" id="e" role="alert"></div><button class="btn" id="go">Start my adventure! ⚡</button><p class="msg" id="dbs"></p><button class="btn sm" id="tv" hidden>📊 Teacher scores</button></div>`;
+$("#go").onclick=()=>{const n=$("#n").value.trim(),c=$("#c").value;if(!n||!c){$("#e").textContent="Please type your name and choose your class first!";return}S.name=n;S.cls=c;S.rid=Date.now().toString(36)+Math.random().toString(36).slice(2,7);S.sc={};S.keys=[];S.st="";S.ss="";home()};$("#tv").onclick=teacher;note()}
+const bar=()=>`<div class="keys" aria-label="Gym badges">${ROOMS.map(r=>`<span class="${S.keys.includes(r.id)?"on":""}">${S.keys.includes(r.id)?r.e:"⚪"}</span>`).join("")}</div>`;
+function home(){if(!S.cls)return login();clearInterval(TM);const all=S.keys.length==5;
+$("#app").innerHTML=`<div class="card" style="text-align:center"><span class="ball"></span><h1>Hi Trainer ${esc(S.name)}!</h1><p>The Gym Leaders locked the Champion’s door! Win a <b>gym badge</b> in every gym by adding correctly. Type each answer!</p>${bar()}</div>
+<div class="map">${ROOMS.map((r,i)=>`<button data-r="${r.id}" class="${S.keys.includes(r.id)?"done":""}" ${i>0&&!S.keys.includes(ROOMS[i-1].id)?"disabled":""}><span style="font-size:34px">${S.keys.includes(r.id)?"✅":r.e}</span><span>Gym ${i+1}: ${r.n}<br><small>${r.t}</small></span></button>`).join("")}
+<button data-r="final" ${all?"":"disabled"} style="${all?"background:var(--gold);color:#1f2a44":""}"><span style="font-size:34px">${all?"🏆":"🔒"}</span><span>Champion Battle<br><small>${all?"All 5 badges! Open the door!":"Collect all 5 badges first"}</small></span></button></div>
+<p style="text-align:center"><button class="btn" data-r="games">🎮 Early Finisher Games</button></p>`;
+document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>b.dataset.r=="games"?games():start(b.dataset.r))}
+function start(id){S.room=id;S.i=0;S.tries=0;S.sc[id]=0;const r=ROOMS.find(x=>x.id==id);S.qs=r?[0,1,2,3].map(i=>r.g(i)):Array.from({length:6},()=>pick(ALL)());ask()}
+function ask(){const r=ROOMS.find(x=>x.id==S.room)||{n:"Champion Battle",e:"🏆"},q=S.qs[S.i];
+$("#app").innerHTML=`<div class="card" style="text-align:center"><button class="btn sm" id="bk" style="float:left">⬅ Map</button><h2>${r.e} ${r.n}</h2><div class="bar"><i style="width:${S.i/S.qs.length*100}%"></i></div><p><small>Battle ${S.i+1} of ${S.qs.length}</small></p><div class="q">${q.q}</div><p><input id="ans" inputmode="numeric" autocomplete="off" aria-label="Your answer" placeholder="Type answer"></p><button class="btn" id="ck">Attack! ⚡</button><div class="msg" id="m" role="status"></div></div>`;
+const inp=$("#ans");inp.focus();$("#bk").onclick=home;
+const go=()=>{const v=inp.value.trim();if(!v)return;if(/^\d+$/.test(v)&&+v===q.a){if(S.tries==0)S.sc[S.room]++;inp.disabled=true;$("#ck").disabled=true;$("#m").textContent=pick(["Super effective! 💥","Direct hit! 🔥","You did it! ⭐"]);setTimeout(()=>{S.i++;S.tries=0;S.i<S.qs.length?ask():win()},800)}else{S.tries++;inp.classList.add("bad");setTimeout(()=>inp.classList.remove("bad"),400);$("#m").textContent="Missed! Try again. 💡 "+q.h+(S.tries>1?` (The answer ends in ${q.a%10}.)`:"");inp.select()}};
+$("#ck").onclick=go;inp.onkeydown=e=>{if(e.key=="Enter")go()}}
+function win(){if(S.room=="final")return cert();if(!S.keys.includes(S.room))S.keys.push(S.room);save();rain(["⭐","🔥","💧","🌿","⚡"]);
+$("#app").innerHTML=`<div class="card" style="text-align:center"><h1>Badge won! 🏅</h1><span class="ball"></span><p>You earned a gym badge! ${S.keys.length} of 5.</p>${bar()}<button class="btn" id="g">Back to the map</button></div>`;$("#g").onclick=home}
+async function cert(){rain(["🎉","⭐","🏆","🔥","💧","⚡","🌿"]);await save(true);const d=new Date().toLocaleDateString(undefined,{year:"numeric",month:"long",day:"numeric"});
+$("#app").innerHTML=`<div class="cert"><div style="font-size:44px">🔥💧🌿⚡</div><h2>Champion Trainer Certificate</h2><p>This certificate proudly goes to</p><div class="nm">${esc(S.name)}</div><p>Class ${esc(S.cls)} · Score: <b>${tot()} / ${MAX}</b></p><p>for winning all 5 gym badges and mastering <b>Addition to 1000 with and without renaming</b>!</p><p>🏆 Grade 2 Math Champion 🏆</p><p>${d}</p></div><p class="no-print msg" style="text-align:center">${stMsg()}</p><p class="no-print" style="text-align:center"><button class="btn" id="gm">🎮 Play games</button> <button class="btn" id="hm">Next trainer</button></p>`;
+$("#gm").onclick=games;$("#hm").onclick=()=>{S.cls="";S.name="";S.keys=[];S.sc={};home()}}
+function games(){clearInterval(TM);$("#app").innerHTML=`<div class="card" style="text-align:center"><h1>🎮 Early Finisher Games</h1><button class="btn" id="g1">⏱️ Monster Blitz</button><button class="btn" id="g2">🤔 Rename or Not?</button><p><button class="btn sm" id="b">⬅ Back</button></p></div>`;$("#g1").onclick=blitz;$("#g2").onclick=sorter;$("#b").onclick=home}
+function blitz(){let t=60,n=0,q;const nx=()=>{q=add(pick(["nr","ro","rt","rb"]));$("#bq").textContent=q.q;$("#bi").value="";$("#bi").focus()},up=()=>$("#tt").textContent=`⏱️ ${t} · ⭐ ${n}`;
+$("#app").innerHTML=`<div class="card" style="text-align:center"><h2>⏱️ Monster Blitz</h2><p>Type as many answers as you can in 60 seconds. Press Enter!</p><div class="q" id="tt"></div><div class="q" id="bq"></div><input id="bi" inputmode="numeric" autocomplete="off" aria-label="Answer"><p class="msg" id="m"></p><button class="btn sm" id="b">⬅ Games</button></div>`;
+$("#b").onclick=games;up();nx();
+$("#bi").onkeydown=e=>{if(e.key=="Enter"&&t>0){if(+$("#bi").value===q.a){n++;up();nx()}else{$("#bi").classList.add("bad");setTimeout(()=>$("#bi").classList.remove("bad"),400);$("#bi").select()}}};
+TM=setInterval(()=>{t--;up();if(t<=0){clearInterval(TM);$("#bi").disabled=true;$("#bq").textContent="";$("#m").textContent=`Time’s up! You caught ${n} monsters! 🎉`;rain(["⭐","🔥","💧"])}},1000)}
+function sorter(){let st=0,q;const nx=()=>{q=add(pick(["nr","ro","rt","rb"]));$("#sq").textContent=q.q;$("#sm").textContent=""};
+$("#app").innerHTML=`<div class="card" style="text-align:center"><h2>🤔 Rename or Not?</h2><p>Do you need to RENAME (regroup) to add these?</p><div class="q" id="sq"></div><button class="btn" id="y">Yes, rename! 🔄</button><button class="btn" id="no">No renaming ✋</button><div class="msg" id="sm" role="status"></div><p>Streak: <b id="ss">0</b> 🔥</p><button class="btn sm" id="b">⬅ Games</button></div>`;
+$("#b").onclick=games;nx();
+const ans=v=>{if(v===q.r){st++;$("#ss").textContent=st;$("#sm").textContent="Correct! ✅";if(st%5==0)rain(["⭐"]);setTimeout(nx,700)}else{st=0;$("#ss").textContent=0;$("#sm").textContent=(q.r?"Oops! The ones or tens make 10 or more, so you rename.":"Oops! No place adds to 10 or more, so no renaming.");setTimeout(nx,1800)}};
+$("#y").onclick=()=>ans(true);$("#no").onclick=()=>ans(false)}
+async function teacher(){$("#app").innerHTML=`<div class="card"><button class="btn sm" id="b">⬅ Back</button><h2>📊 Teacher scores</h2><p id="tm">Loading…</p><div id="tt" style="overflow-x:auto"></div></div>`;$("#b").onclick=login;
+try{const snap=await DB.collection("scores").get();const rows=snap.docs.flatMap(d=>d.data().runs||[]).sort((a,b)=>(a.class||"").localeCompare(b.class||"")||(a.name||"").localeCompare(b.name||""));
+const H=["Name","Class","Fire","Water","Grass","Electric","Mystery","Champion","Total","Out of","Finished","Last saved"],rw=r=>[r.name,r.class,r.nr,r.ro,r.rt,r.rb,r.my,r.final,r.total,r.max,r.finished,r.time];
+$("#tm").textContent=rows.length+" student(s). Copy the text box and paste it into Google Sheets.";
+$("#tt").innerHTML=`<table style="border-collapse:collapse;font-size:15px;width:100%"><tr>${H.map(h=>`<th style="border:2px solid var(--ink);padding:4px">${esc(h)}</th>`).join("")}</tr>${rows.map(r=>`<tr>${rw(r).map(v=>`<td style="border:2px solid var(--ink);padding:4px">${esc(v??"")}</td>`).join("")}</tr>`).join("")}</table><p><textarea id="tsv" rows="5" style="width:100%" readonly aria-label="Scores to paste into Google Sheets"></textarea></p>`;
+$("#tsv").value=[H,...rows.map(rw)].map(l=>l.join("\t")).join("\n")}catch(e){$("#tm").textContent="Couldn’t load scores. You need edit access to see them."}}
+home();
+</script></body></html>
